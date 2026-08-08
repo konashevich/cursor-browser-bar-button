@@ -94,14 +94,42 @@ export async function openInEmbeddedBrowser(
   }
 }
 
+function isFileUri(uri: vscode.Uri | undefined): uri is vscode.Uri {
+  return uri?.scheme === 'file';
+}
+
+/**
+ * Resolve the file to open. Prefer an explicit URI (explorer / title menu),
+ * then the active text editor, then the active tab — title-bar clicks can run
+ * while `activeTextEditor` is briefly unset (e.g. after a browser tab steal).
+ */
 export function getTargetUri(uri?: vscode.Uri): vscode.Uri | undefined {
-  if (uri) {
+  if (isFileUri(uri)) {
     return uri;
   }
 
   const activeEditor = vscode.window.activeTextEditor;
-  if (activeEditor?.document.uri.scheme === 'file') {
+  if (isFileUri(activeEditor?.document.uri)) {
     return activeEditor.document.uri;
+  }
+
+  const activeTab = vscode.window.tabGroups.activeTabGroup.activeTab;
+  if (activeTab?.input instanceof vscode.TabInputText && isFileUri(activeTab.input.uri)) {
+    return activeTab.input.uri;
+  }
+
+  return undefined;
+}
+
+export function getHtmlTargetUri(uri?: vscode.Uri): vscode.Uri | undefined {
+  const target = getTargetUri(uri);
+  if (!target) {
+    return undefined;
+  }
+
+  const ext = target.path.toLowerCase();
+  if (ext.endsWith('.html') || ext.endsWith('.htm')) {
+    return target;
   }
 
   return undefined;

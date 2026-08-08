@@ -1,6 +1,6 @@
-# AGENTS.md — HTML Browser Bar Button
+# AGENTS.md — Browser Bar Button
 
-Cursor/VS Code extension: a **globe button** on the editor tab title bar when an `.html` / `.htm` file is open, plus a **Browser** Activity Bar side pane with bookmarks for the embedded browser.
+Cursor/VS Code extension: **two** editor title-bar buttons for the embedded browser — always-visible **New Browser Tab** (`$(browser)`), plus HTML-only **Open HTML in Browser** (`$(globe)`) when a `.html` / `.htm` file is active — and a **Browser** Activity Bar side pane with bookmarks.
 
 ## Repository layout
 
@@ -17,8 +17,11 @@ Cursor/VS Code extension: a **globe button** on the editor tab title bar when an
 
 ## Cursor-specific rules (do not regress)
 
-1. **Title bar visibility** — Command id must start with a built-in prefix (`editor.`, `workbench.`, `git.`, etc.). Use `editor.openHtmlInBrowser`. Extension ids like `cursorBrowserBarButton.*` are hidden by default in Cursor.
-2. **Menu `when` clause** — Use `resourceExtname == .html || resourceExtname == .htm`, not `resourceLangId`.
+1. **Title bar visibility** — Command ids must start with a built-in prefix (`editor.`, `workbench.`, `git.`, etc.). Extension ids like `cursorBrowserBarButton.*` are hidden by default in Cursor.
+2. **Two title-bar buttons (keep separate)** —
+   - **New Browser Tab** — `editor.openEmbeddedBrowser`, icon `$(browser)`, in `editor/title` **without** a `when` clause. Always focuses/opens an empty embedded browser; never reads the active editor or opens HTML.
+   - **Open HTML in Browser** — `editor.openHtmlInBrowser`, icon `$(globe)`, in `editor/title` **with** `when`: `resourceExtname == .html || resourceExtname == .htm` (not `resourceLangId`). Opens the current HTML file via `workbench.action.openBrowserEditor`. Same command stays on context menus (`editor/title/context`, `explorer/context`).
+   - Do **not** merge these into one “smart” title action.
 3. **Browser URL** — Pass the file URI string directly, matching Explorer **Open in Browser** (`filesExplorer.openFileInBrowser`):
    ```ts
    await vscode.commands.executeCommand('workbench.action.openBrowserEditor', {
@@ -27,8 +30,9 @@ Cursor/VS Code extension: a **globe button** on the editor tab title bar when an
    });
    ```
    Do **not** use `vscode.env.asExternalUri` or `vscode-file://` conversion (breaks with `https://cursor:workspace?file://...`).
-   To open/focus an empty browser tab (Activity Bar click), use `workbench.action.focusOrOpenBrowserEditor`. Do **not** use `workbench.action.browser.open` or `simpleBrowser.show` — those are VS Code commands and are not registered in Cursor.
-4. **Icon** — Use codicon `"icon": "$(globe)"` on the command so the title bar matches other actions. Custom SVG/png icons render with wrong colors.
+   To open/focus an empty browser tab (New Browser Tab / Activity Bar), use `workbench.action.focusOrOpenBrowserEditor`. Do **not** use `workbench.action.browser.open` or `simpleBrowser.show` — those are VS Code commands and are not registered in Cursor.
+   Open the empty browser from the Activity Bar **only** on `onDidChangeVisibility` → visible (user reveals the side pane). Do **not** call that open at the end of `activate()` — it races with title-bar commands on cold start.
+4. **Icons** — Use distinct codicons only (`$(browser)` vs `$(globe)`). Custom SVG/png icons on title commands render with wrong colors.
 
 ## Development
 
@@ -74,6 +78,6 @@ Requires `vsce login konashevich` and a Marketplace PAT.
 
 ## Scope
 
-- Keep changes minimal; this extension is a single command + menu contributions.
+- Keep changes minimal; this extension is title-bar commands + menu contributions + bookmarks.
 - Do not commit secrets, `.env`, or `node_modules/`.
 - Only create git commits when the user asks.

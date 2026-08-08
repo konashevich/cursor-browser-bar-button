@@ -1,6 +1,32 @@
 # Change Log
 
-All notable changes to the **HTML Browser Bar Button** extension are documented in this file.
+All notable changes to the **Browser Bar Button** extension are documented in this file.
+
+## [0.4.0] - 2026-08-08
+
+### Changed
+
+- Split the title bar into **two** buttons instead of one smart action:
+  - **New Browser Tab** (`$(browser)`, always visible) — focuses or opens an empty embedded browser; ignores the active editor.
+  - **Open HTML in Browser** (`$(globe)`, only for `.html` / `.htm`) — opens the current HTML file in the embedded browser.
+
+## [0.3.1] - 2026-08-08
+
+### Fixed
+
+- Title-bar globe no longer opens a blank browser on the first click when an HTML file is active. Auto-open from the Activity Bar no longer runs during `activate()` (it raced with the globe command); empty browser opens only when the Browser side pane is revealed. HTML target resolution also checks the active editor tab, not only `activeTextEditor`.
+
+## [0.3.0] - 2026-08-03
+
+### Added
+
+- Always-visible **Open Browser** globe on the editor title bar (`editor.openEmbeddedBrowser`).
+- Smart open: active `.html` / `.htm` file opens in the embedded browser; otherwise focuses or opens an empty browser tab.
+
+### Changed
+
+- Display name shortened to **Browser Bar Button**.
+- HTML-only title-bar entry removed to avoid a duplicate globe; HTML context menus kept.
 
 ## [0.2.1] - 2026-06-09
 

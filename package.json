@@ -1,8 +1,8 @@
 {
   "name": "cursor-browser-bar-button",
-  "displayName": "HTML Browser Bar Button",
-  "description": "Open HTML files in Cursor's embedded browser from a globe button in the editor title bar, with an Activity Bar side pane for browser bookmarks.",
-  "version": "0.2.1",
+  "displayName": "Browser Bar Button",
+  "description": "Two editor title-bar buttons for Cursor's embedded browser: always-visible New Browser Tab, plus an HTML-only Open in Browser when a .html/.htm file is active. Includes an Activity Bar bookmarks side pane.",
+  "version": "0.4.0",
   "publisher": "konashevich",
   "license": "MIT",
   "icon": "icon.png",
@@ -37,6 +37,7 @@
   },
   "homepage": "https://github.com/konashevich/cursor-browser-bar-button#readme",
   "activationEvents": [
+    "onCommand:editor.openEmbeddedBrowser",
     "onCommand:editor.openHtmlInBrowser",
     "onLanguage:html",
     "onView:cursorBrowserBarButton.view",
@@ -46,6 +47,12 @@
   "main": "./out/extension.js",
   "contributes": {
     "commands": [
+      {
+        "command": "editor.openEmbeddedBrowser",
+        "title": "New Browser Tab",
+        "category": "Browser",
+        "icon": "$(browser)"
+      },
       {
         "command": "editor.openHtmlInBrowser",
         "title": "Open HTML in Browser",
@@ -82,8 +89,13 @@
         {
           "command": "editor.openHtmlInBrowser",
           "when": "resourceExtname == .html || resourceExtname == .htm",
-          "group": "navigation@3",
+          "group": "navigation@2",
           "order": 1
+        },
+        {
+          "command": "editor.openEmbeddedBrowser",
+          "group": "navigation@3",
+          "order": 2
         }
       ],
       "editor/title/context": [

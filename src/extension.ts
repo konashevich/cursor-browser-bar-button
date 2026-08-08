@@ -7,14 +7,15 @@ import {
   FavoriteProvider,
 } from './bookmarks';
 import {
-  getTargetUri,
+  getHtmlTargetUri,
   looksLikeLocalFileTarget,
   openInEmbeddedBrowser,
 } from './browser';
 
-// Must use an `editor.*` command id so Cursor shows it in the editor tab
+// Must use `editor.*` command ids so Cursor shows them in the editor tab
 // title bar. Extension-contributed title actions are hidden by default unless
 // the id starts with a built-in prefix (editor., workbench., git., etc.).
+const OPEN_BROWSER_COMMAND_ID = 'editor.openEmbeddedBrowser';
 const OPEN_HTML_COMMAND_ID = 'editor.openHtmlInBrowser';
 
 export function activate(context: vscode.ExtensionContext): void {
@@ -82,6 +83,9 @@ export function activate(context: vscode.ExtensionContext): void {
     await openInEmbeddedBrowser(clipboardText);
   };
 
+  // Only open an empty browser when the user reveals the Browser side pane.
+  // Do not auto-open on activate: that raced with the title-bar globe (first
+  // click opened a blank tab; second click finally opened the HTML file).
   let openedForCurrentVisibility = false;
 
   const openFromActivityBar = async (): Promise<void> => {
@@ -95,16 +99,21 @@ export function activate(context: vscode.ExtensionContext): void {
 
   context.subscriptions.push(
     treeView,
-    treeView.onDidChangeVisibility(() => {
-      if (treeView.visible) {
+    treeView.onDidChangeVisibility((event) => {
+      if (event.visible) {
         void openFromActivityBar();
         return;
       }
 
       openedForCurrentVisibility = false;
     }),
+    // Always-visible title button: empty / focus browser only (never reads the editor).
+    vscode.commands.registerCommand(OPEN_BROWSER_COMMAND_ID, () =>
+      openInEmbeddedBrowser(),
+    ),
+    // HTML-only title button + context menus: open this file in the browser.
     vscode.commands.registerCommand(OPEN_HTML_COMMAND_ID, async (uri?: vscode.Uri) => {
-      const target = getTargetUri(uri);
+      const target = getHtmlTargetUri(uri);
       if (!target) {
         void vscode.window.showWarningMessage(
           'Open in Browser: no HTML file is active.',
@@ -135,8 +144,6 @@ export function activate(context: vscode.ExtensionContext): void {
       openClipboardLocalFile,
     ),
   );
-
-  void openFromActivityBar();
 }
 
 export function deactivate(): void {}
