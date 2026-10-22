@@ -70,11 +70,18 @@ Then **Developer: Reload Window**.
 
 Publisher: `konashevich`
 
+Listing: `https://marketplace.visualstudio.com/items?itemName=konashevich.cursor-browser-bar-button`
+
+The public README must say this extension targets **Cursor's embedded browser**. Do not describe it as working in stock VS Code. Keep `extensionKind` as `["ui"]`. Keep `qna` as `"marketplace"`.
+
 ```bash
+# Personal Access Token from Azure DevOps, scope Marketplace → Manage.
+# Do not commit the token. `vsce publish` reads VSCE_PAT if it is set.
+export VSCE_PAT="..."
 npm run publish
 ```
 
-Requires `vsce login konashevich` and a Marketplace PAT.
+`vsce login konashevich` stores the same token locally and is optional when `VSCE_PAT` is set. Do not pass a version to `vsce publish` (that would bump `package.json` again). Publish the version already set in `package.json`.
 
 ## Scope
 

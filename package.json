@@ -2,7 +2,7 @@
   "name": "cursor-browser-bar-button",
   "displayName": "Browser Bar Button",
   "description": "Two editor title-bar buttons for Cursor's embedded browser: always-visible New Browser Tab, plus an HTML-only Open in Browser when a .html/.htm file is active. Includes an Activity Bar bookmarks side pane.",
-  "version": "0.4.1",
+  "version": "0.4.2",
   "publisher": "konashevich",
   "license": "MIT",
   "icon": "icon.png",
@@ -36,10 +36,23 @@
     "url": "https://github.com/konashevich/cursor-browser-bar-button/issues"
   },
   "homepage": "https://github.com/konashevich/cursor-browser-bar-button#readme",
+  "qna": "marketplace",
+  "extensionKind": [
+    "ui"
+  ],
+  "capabilities": {
+    "virtualWorkspaces": {
+      "supported": false,
+      "description": "Opening an HTML file needs a local file on disk. Virtual workspaces do not provide that file."
+    },
+    "untrustedWorkspaces": {
+      "supported": "limited",
+      "description": "Buttons run only when you click them. Bookmarks stay in local extension storage on this machine."
+    }
+  },
   "activationEvents": [
     "onCommand:editor.openEmbeddedBrowser",
     "onCommand:editor.openHtmlInBrowser",
-    "onLanguage:html",
     "onView:cursorBrowserBarButton.view",
     "onCommand:cursorBrowserBarButton.openBrowser",
     "onCommand:cursorBrowserBarButton.openClipboardLocalFile"

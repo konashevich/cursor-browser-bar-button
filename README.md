@@ -1,8 +1,15 @@
 # Browser Bar Button
 
-Adds **two** buttons to the editor title bar for **Cursor's embedded browser**, plus a **Browser** side pane in the Activity Bar with bookmarks.
+Two editor title-bar buttons for **Cursor's embedded browser**, plus a **Browser** side pane in the Activity Bar with bookmarks.
 
-Works in **Cursor** and **VS Code** (with the built-in browser editor integration).
+The buttons call Cursor workbench commands (`workbench.action.newBrowserTab` and `workbench.action.openBrowserEditor`). Stock VS Code does not register those commands, so the extension is for Cursor. Cursor installs it from the Visual Studio Marketplace.
+
+Marketplace page: [Browser Bar Button](https://marketplace.visualstudio.com/items?itemName=konashevich.cursor-browser-bar-button).
+
+## Requirements
+
+- **Cursor** with the embedded browser
+- A local folder when you want to open an `.html` or `.htm` file (virtual workspaces have no file on disk)
 
 ## Features
 
@@ -34,18 +41,18 @@ If either icon is hidden under `⋯` after Cursor 2.1+, use **Configure Icon Vis
 4. Click the trash icon on a bookmark to delete it.
 5. Click the clipboard icon to open a local file path copied to the clipboard.
 
-## Requirements
-
-- **Cursor** (recommended) or **VS Code** `1.85.0` or newer
-
 ## Extension Settings
 
 This extension does not add any configuration settings.
 
+Bookmarks are stored in Cursor's local extension storage on this machine. The extension does not send them anywhere. The clipboard is read only when you click **Open Local File from Clipboard**.
+
 ## Known Limitations
 
-- Local `file://` preview depends on Cursor's embedded browser; remote workspaces may behave differently.
+- The title-bar buttons need Cursor's embedded browser. They do not open VS Code's Simple Browser.
+- Local `file://` preview depends on that embedded browser. Remote workspaces may behave differently.
 - Cursor may hide title-bar icons by default (Configure Icon Visibility).
+- In a restricted (untrusted) workspace the buttons still run only after you click them.
 
 ## Development
 
@@ -59,13 +66,17 @@ Press **F5** in this folder to launch an Extension Development Host.
 
 ## Publish to the Marketplace
 
-1. Create a [Visual Studio Marketplace publisher](https://marketplace.visualstudio.com/manage).
-2. Create a [Personal Access Token](https://dev.azure.com/) with **Marketplace (Publish)** scope.
-3. Log in: `npx @vscode/vsce login <publisher-id>`
-4. Update `publisher` in `package.json` if needed.
-5. Publish: `npm run publish`
+Publisher id: `konashevich`. The published identifier is `konashevich.cursor-browser-bar-button`.
 
-For Open VSX (VSCodium / compatible editors): `npx ovsx publish *.vsix -p <token>`.
+1. Create a [Personal Access Token](https://dev.azure.com/) with the **Marketplace (Manage)** scope. Do not commit the token.
+2. From this folder, with the token in the environment:
+
+```bash
+export VSCE_PAT="..."
+npm run publish
+```
+
+`vsce publish` reads `VSCE_PAT`. `npx @vscode/vsce login konashevich` stores the same token locally and is optional when `VSCE_PAT` is already set. Do not pass a new version on the command line. The version in `package.json` is the version that gets published.
 
 ## License
 

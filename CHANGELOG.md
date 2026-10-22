@@ -2,6 +2,14 @@
 
 All notable changes to the **Browser Bar Button** extension are documented in this file.
 
+## [0.4.2] - 2026-10-22
+
+### Changed
+
+- Marketplace listing metadata: the extension is a UI extension, Q&A goes to the Marketplace page, and restricted mode plus virtual workspaces are declared explicitly.
+- The README states that the buttons call Cursor's embedded browser. Stock VS Code does not provide those commands.
+- The extension no longer activates on every HTML file. It starts when you use a browser command or open the bookmarks view.
+
 ## [0.4.1] - 2026-09-01
 
 ### Fixed
