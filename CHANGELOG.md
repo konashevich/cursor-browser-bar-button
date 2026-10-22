@@ -2,6 +2,12 @@
 
 All notable changes to the **Browser Bar Button** extension are documented in this file.
 
+## [0.4.1] - 2026-09-01
+
+### Fixed
+
+- **New Browser Tab** / Activity Bar empty open no longer calls removed `workbench.action.focusOrOpenBrowserEditor`. Uses `workbench.action.newBrowserTab` on current Cursor, with fallbacks for older builds.
+
 ## [0.4.0] - 2026-08-08
 
 ### Changed

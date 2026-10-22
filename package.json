@@ -2,7 +2,7 @@
   "name": "cursor-browser-bar-button",
   "displayName": "Browser Bar Button",
   "description": "Two editor title-bar buttons for Cursor's embedded browser: always-visible New Browser Tab, plus an HTML-only Open in Browser when a .html/.htm file is active. Includes an Activity Bar bookmarks side pane.",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "publisher": "konashevich",
   "license": "MIT",
   "icon": "icon.png",

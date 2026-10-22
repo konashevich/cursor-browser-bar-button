@@ -65,6 +65,34 @@ export function looksLikeLocalFileTarget(target: unknown): boolean {
   }
 }
 
+/**
+ * Open / focus an empty embedded browser tab.
+ * Cursor dropped `focusOrOpenBrowserEditor`; prefer `newBrowserTab`, then
+ * fall back for older builds. Never use `workbench.action.browser.open` /
+ * `simpleBrowser.show` — those are VS Code-only.
+ */
+async function openEmptyEmbeddedBrowser(): Promise<void> {
+  const available = await vscode.commands.getCommands(true);
+
+  const candidates = [
+    'workbench.action.newBrowserTab',
+    'workbench.action.focusOrOpenBrowserEditor',
+    'workbench.action.openBrowserEditor',
+  ];
+
+  for (const commandId of candidates) {
+    if (!available.includes(commandId)) {
+      continue;
+    }
+    await vscode.commands.executeCommand(commandId);
+    return;
+  }
+
+  throw new Error(
+    `no embedded browser command found (tried ${candidates.join(', ')})`,
+  );
+}
+
 export async function openInEmbeddedBrowser(
   target?: string | vscode.Uri,
 ): Promise<void> {
@@ -79,12 +107,7 @@ export async function openInEmbeddedBrowser(
       return;
     }
 
-    // Cursor: focus an existing browser tab or open a new empty one.
-    // Do not use workbench.action.browser.open — that command exists in VS Code
-    // 1.109+ but is not registered in Cursor.
-    await vscode.commands.executeCommand(
-      'workbench.action.focusOrOpenBrowserEditor',
-    );
+    await openEmptyEmbeddedBrowser();
   } catch (error) {
     const message =
       error instanceof Error ? error.message : String(error);

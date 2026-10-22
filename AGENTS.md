@@ -30,7 +30,7 @@ Cursor/VS Code extension: **two** editor title-bar buttons for the embedded brow
    });
    ```
    Do **not** use `vscode.env.asExternalUri` or `vscode-file://` conversion (breaks with `https://cursor:workspace?file://...`).
-   To open/focus an empty browser tab (New Browser Tab / Activity Bar), use `workbench.action.focusOrOpenBrowserEditor`. Do **not** use `workbench.action.browser.open` or `simpleBrowser.show` — those are VS Code commands and are not registered in Cursor.
+   To open an empty browser tab (New Browser Tab / Activity Bar), prefer `workbench.action.newBrowserTab`, then fall back to `workbench.action.focusOrOpenBrowserEditor` (older Cursor) or `workbench.action.openBrowserEditor` with no URL. Do **not** use `workbench.action.browser.open` or `simpleBrowser.show` — those are VS Code commands and are not registered in Cursor.
    Open the empty browser from the Activity Bar **only** on `onDidChangeVisibility` → visible (user reveals the side pane). Do **not** call that open at the end of `activate()` — it races with title-bar commands on cold start.
 4. **Icons** — Use distinct codicons only (`$(browser)` vs `$(globe)`). Custom SVG/png icons on title commands render with wrong colors.
 
