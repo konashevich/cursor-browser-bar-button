@@ -1,6 +1,6 @@
 # AGENTS.md — Browser Bar Button
 
-Cursor/VS Code extension: **two** editor title-bar buttons for the embedded browser — always-visible **New Browser Tab** (`$(browser)`), plus HTML-only **Open HTML in Browser** (`$(globe)`) when a `.html` / `.htm` file is active — and a **Browser** Activity Bar side pane with bookmarks.
+Cursor/VS Code extension: **two** editor title-bar buttons for the embedded browser — always-visible **New Browser Tab** (`$(browser)`), plus HTML-only **Open HTML in Browser** (`$(globe)`) when a `.html` / `.htm` file is active — a default custom editor so a File Explorer click on `.html` / `.htm` opens the embedded browser, and a **Browser** Activity Bar side pane with bookmarks.
 
 ## Repository layout
 
@@ -33,6 +33,7 @@ Cursor/VS Code extension: **two** editor title-bar buttons for the embedded brow
    To open an empty browser tab (New Browser Tab / Activity Bar), prefer `workbench.action.newBrowserTab`, then fall back to `workbench.action.focusOrOpenBrowserEditor` (older Cursor) or `workbench.action.openBrowserEditor` with no URL. Do **not** use `workbench.action.browser.open` or `simpleBrowser.show` — those are VS Code commands and are not registered in Cursor.
    Open the empty browser from the Activity Bar **only** on `onDidChangeVisibility` → visible (user reveals the side pane). Do **not** call that open at the end of `activate()` — it races with title-bar commands on cold start.
 4. **Icons** — Use distinct codicons only (`$(browser)` vs `$(globe)`). Custom SVG/png icons on title commands render with wrong colors.
+5. **Explorer click** — Keep custom editor `cursorBrowserBarButton.htmlPreview` as the default for `*.html` / `*.htm`. A click hands the file to the embedded browser, reuses an existing tab for that URL, then closes the placeholder. If the browser fails, fall back to the text editor. Do not drop this editor for Marketplace metadata. Source is available through **Open With…**.
 
 ## Development
 
@@ -68,20 +69,22 @@ Then **Developer: Reload Window**.
 
 ## Publishing (Marketplace)
 
-Publisher: `konashevich`
+The Marketplace publisher is **`oleksiiko`**. That is the only publisher. `package.json` `"publisher"` must be `oleksiiko`. The listing id is `oleksiiko.cursor-browser-bar-button`.
 
-Listing: `https://marketplace.visualstudio.com/items?itemName=konashevich.cursor-browser-bar-button`
+If `"publisher"` is anything else (`konashevich`, a GitHub username, a new invented id), change it to `oleksiiko` before packaging or publishing. Do not create a second Marketplace publisher. Do not ask the user whether to create one. GitHub remotes may stay `konashevich/cursor-browser-bar-button`; that is the git host, not the Marketplace publisher.
+
+Listing: `https://marketplace.visualstudio.com/items?itemName=oleksiiko.cursor-browser-bar-button`
 
 The public README must say this extension targets **Cursor's embedded browser**. Do not describe it as working in stock VS Code. Keep `extensionKind` as `["ui"]`. Keep `qna` as `"marketplace"`.
 
+Load `VSCE_PAT` from `/mnt/merged_ssd/IDE Extensions/account.env` (or this repo's gitignored `.env`). Do not create a second token from Azure Portal. Then:
+
 ```bash
-# Personal Access Token from Azure DevOps, scope Marketplace → Manage.
-# Do not commit the token. `vsce publish` reads VSCE_PAT if it is set.
-export VSCE_PAT="..."
+set -a && source "/mnt/merged_ssd/IDE Extensions/account.env" && set +a
 npm run publish
 ```
 
-`vsce login konashevich` stores the same token locally and is optional when `VSCE_PAT` is set. Do not pass a version to `vsce publish` (that would bump `package.json` again). Publish the version already set in `package.json`.
+Do not pass a version to `vsce publish` (that would bump `package.json` again). Publish the version already set in `package.json`.
 
 ## Scope
 

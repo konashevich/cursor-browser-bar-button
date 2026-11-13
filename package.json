@@ -1,9 +1,9 @@
 {
   "name": "cursor-browser-bar-button",
   "displayName": "Browser Bar Button",
-  "description": "Two editor title-bar buttons for Cursor's embedded browser: always-visible New Browser Tab, plus an HTML-only Open in Browser when a .html/.htm file is active. Includes an Activity Bar bookmarks side pane.",
-  "version": "0.4.2",
-  "publisher": "konashevich",
+  "description": "Clicking a .html/.htm file opens Cursor's embedded browser. Two editor title-bar buttons remain: always-visible New Browser Tab, plus an HTML-only Open in Browser. Includes an Activity Bar bookmarks side pane.",
+  "version": "0.4.4",
+  "publisher": "oleksiiko",
   "license": "MIT",
   "icon": "icon.png",
   "engines": {
@@ -55,7 +55,9 @@
     "onCommand:editor.openHtmlInBrowser",
     "onView:cursorBrowserBarButton.view",
     "onCommand:cursorBrowserBarButton.openBrowser",
-    "onCommand:cursorBrowserBarButton.openClipboardLocalFile"
+    "onCommand:cursorBrowserBarButton.openClipboardLocalFile",
+    "onLanguage:html",
+    "onCustomEditor:cursorBrowserBarButton.htmlPreview"
   ],
   "main": "./out/extension.js",
   "contributes": {
@@ -168,7 +170,22 @@
           "contextualTitle": "Browser"
         }
       ]
-    }
+    },
+    "customEditors": [
+      {
+        "viewType": "cursorBrowserBarButton.htmlPreview",
+        "displayName": "HTML Browser Preview",
+        "selector": [
+          {
+            "filenamePattern": "*.html"
+          },
+          {
+            "filenamePattern": "*.htm"
+          }
+        ],
+        "priority": "default"
+      }
+    ]
   },
   "scripts": {
     "vscode:prepublish": "npm run compile",

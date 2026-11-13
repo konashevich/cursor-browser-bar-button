@@ -11,3 +11,5 @@ node_modules/**
 VSIX/**
 scripts/**
 AGENTS.md
+.env
+account.env

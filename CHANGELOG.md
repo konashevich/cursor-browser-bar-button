@@ -2,6 +2,24 @@
 
 All notable changes to the **Browser Bar Button** extension are documented in this file.
 
+## [0.4.4] - 2026-11-13
+
+### Added
+
+- Clicking a `.html` or `.htm` file in Explorer opens it in Cursor's embedded browser (default custom editor). The source stays available through **Open With…** and the text editor. A repeated click reuses the browser tab for that file; if the browser cannot open, the file falls back to the text editor.
+
+### Changed
+
+- Marketplace publisher is the existing `oleksiiko` account. The identifier is `oleksiiko.cursor-browser-bar-button`.
+- Marketplace listing metadata: the extension is a UI extension, Q&A goes to the Marketplace page, and restricted mode plus virtual workspaces are declared explicitly.
+- README leads with Explorer click and documents title-bar buttons, bookmarks, and Cursor-only browser commands. Stock VS Code does not provide those commands.
+
+## [0.4.3] - 2026-10-22
+
+### Changed
+
+- Published the listing under Marketplace publisher `oleksiiko`.
+
 ## [0.4.2] - 2026-10-22
 
 ### Changed

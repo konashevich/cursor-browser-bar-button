@@ -3,6 +3,19 @@ import * as vscode from 'vscode';
 
 const TRACKING_ID = 'html_bar_button';
 
+export interface OpenBrowserOptions {
+  reuseExistingUrlTab?: boolean;
+}
+
+type BrowserTabList = {
+  tabs?: unknown[];
+  headlessTabs?: unknown[];
+};
+
+type FocusResult = {
+  success?: boolean;
+};
+
 function isAbsoluteFilePath(target: string): boolean {
   return path.isAbsolute(target) || /^[a-zA-Z]:[\\/]/.test(target);
 }
@@ -65,6 +78,152 @@ export function looksLikeLocalFileTarget(target: unknown): boolean {
   }
 }
 
+const rememberedBrowserTabIds = new Map<string, string>();
+
+function tabIdOf(entry: unknown): string | undefined {
+  if (typeof entry === 'string' && entry.trim()) {
+    return entry;
+  }
+  if (entry && typeof entry === 'object' && 'id' in entry) {
+    const id = (entry as { id?: unknown }).id;
+    if (typeof id === 'string' && id.trim()) {
+      return id;
+    }
+  }
+  return undefined;
+}
+
+function canonicalTargetKey(target: string): string {
+  try {
+    const uri = vscode.Uri.parse(target);
+    if (uri.scheme === 'file') {
+      return `file:${uri.fsPath}`;
+    }
+    return uri.toString(true);
+  } catch {
+    return target;
+  }
+}
+
+function sameBrowserTarget(left: string, right: string): boolean {
+  return canonicalTargetKey(left) === canonicalTargetKey(right);
+}
+
+function isBlankBrowserUrl(url: string | undefined): boolean {
+  if (!url) {
+    return true;
+  }
+  const trimmed = url.trim().toLowerCase();
+  return trimmed === '' || trimmed === 'about:blank' || trimmed === 'cursor://blank';
+}
+
+async function listVisibleBrowserTabIds(): Promise<string[]> {
+  const listed = await vscode.commands.executeCommand<BrowserTabList>(
+    'cursor.browserView.listTabs',
+  );
+  const headless = new Set(
+    (listed?.headlessTabs ?? [])
+      .map(tabIdOf)
+      .filter((id): id is string => !!id),
+  );
+  return (listed?.tabs ?? [])
+    .map(tabIdOf)
+    .filter((id): id is string => !!id && !headless.has(id));
+}
+
+async function browserTabUrl(id: string): Promise<string | undefined> {
+  try {
+    const url = await vscode.commands.executeCommand<unknown>(
+      'cursor.browserView.getURL',
+      id,
+    );
+    return typeof url === 'string' ? url : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+async function focusBrowserTab(id: string): Promise<boolean> {
+  try {
+    const result = await vscode.commands.executeCommand<FocusResult>(
+      'cursor.browserView.focusOrShowTab',
+      id,
+    );
+    return result?.success === true;
+  } catch {
+    return false;
+  }
+}
+
+async function tryReuseBrowserTab(targetUrl: string): Promise<boolean> {
+  const key = canonicalTargetKey(targetUrl);
+  const rememberedId = rememberedBrowserTabIds.get(key);
+  if (rememberedId) {
+    const current = await browserTabUrl(rememberedId);
+    const stillThisFile =
+      isBlankBrowserUrl(current) ||
+      (!!current && sameBrowserTarget(current, targetUrl));
+    if (stillThisFile && (await focusBrowserTab(rememberedId))) {
+      return true;
+    }
+    rememberedBrowserTabIds.delete(key);
+  }
+
+  let ids: string[] = [];
+  try {
+    ids = await listVisibleBrowserTabIds();
+  } catch {
+    return false;
+  }
+
+  for (const id of ids) {
+    const current = await browserTabUrl(id);
+    if (!current || !sameBrowserTarget(current, targetUrl)) {
+      continue;
+    }
+    rememberedBrowserTabIds.set(key, id);
+    if (await focusBrowserTab(id)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+async function rememberOpenedBrowserTab(
+  targetUrl: string,
+  before: Set<string>,
+): Promise<void> {
+  let after: string[] = [];
+  try {
+    after = await listVisibleBrowserTabIds();
+  } catch {
+    return;
+  }
+
+  const created = after.filter((id) => !before.has(id));
+  if (created.length === 0) {
+    return;
+  }
+
+  const key = canonicalTargetKey(targetUrl);
+  for (const id of created) {
+    const current = await browserTabUrl(id);
+    if (current && sameBrowserTarget(current, targetUrl)) {
+      rememberedBrowserTabIds.set(key, id);
+      return;
+    }
+  }
+  for (const id of created) {
+    if (isBlankBrowserUrl(await browserTabUrl(id))) {
+      rememberedBrowserTabIds.set(key, id);
+      return;
+    }
+  }
+  if (created.length === 1) {
+    rememberedBrowserTabIds.set(key, created[0]);
+  }
+}
+
 /**
  * Open / focus an empty embedded browser tab.
  * Cursor dropped `focusOrOpenBrowserEditor`; prefer `newBrowserTab`, then
@@ -95,25 +254,45 @@ async function openEmptyEmbeddedBrowser(): Promise<void> {
 
 export async function openInEmbeddedBrowser(
   target?: string | vscode.Uri,
-): Promise<void> {
+  options?: OpenBrowserOptions,
+): Promise<boolean> {
   const normalizedTarget = normalizeBrowserTarget(target);
 
   try {
     if (normalizedTarget) {
+      if (options?.reuseExistingUrlTab && (await tryReuseBrowserTab(normalizedTarget))) {
+        return true;
+      }
+
+      let before: Set<string> | undefined;
+      if (options?.reuseExistingUrlTab) {
+        try {
+          before = new Set(await listVisibleBrowserTabIds());
+        } catch {
+          before = undefined;
+        }
+      }
+
       await vscode.commands.executeCommand('workbench.action.openBrowserEditor', {
         url: normalizedTarget,
         trackingId: TRACKING_ID,
+        ...(options?.reuseExistingUrlTab ? { reuseExistingUrlTab: true } : {}),
       });
-      return;
+
+      if (before) {
+        await rememberOpenedBrowserTab(normalizedTarget, before);
+      }
+      return true;
     }
 
     await openEmptyEmbeddedBrowser();
+    return true;
   } catch (error) {
-    const message =
-      error instanceof Error ? error.message : String(error);
+    const message = error instanceof Error ? error.message : String(error);
     void vscode.window.showErrorMessage(
       `Failed to open embedded browser: ${message}`,
     );
+    return false;
   }
 }
 

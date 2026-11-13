@@ -17,6 +17,100 @@ import {
 // the id starts with a built-in prefix (editor., workbench., git., etc.).
 const OPEN_BROWSER_COMMAND_ID = 'editor.openEmbeddedBrowser';
 const OPEN_HTML_COMMAND_ID = 'editor.openHtmlInBrowser';
+const HTML_PREVIEW_VIEW_TYPE = 'cursorBrowserBarButton.htmlPreview';
+const TEXT_FALLBACK_MS = 1500;
+
+/**
+ * Default editor for .html / .htm. A click opens this editor, which hands the
+ * file to Cursor's embedded browser and then closes the placeholder.
+ * It does not load the file as a text document.
+ */
+class HtmlPreviewEditorProvider implements vscode.CustomReadonlyEditorProvider {
+  private readonly inFlight = new Set<string>();
+  private readonly textFallback = new Set<string>();
+
+  openCustomDocument(uri: vscode.Uri): vscode.CustomDocument {
+    return { uri, dispose() {} };
+  }
+
+  async resolveCustomEditor(
+    document: vscode.CustomDocument,
+    webviewPanel: vscode.WebviewPanel,
+    _token: vscode.CancellationToken,
+  ): Promise<void> {
+    const target = document.uri;
+    const key = target.toString();
+    webviewPanel.webview.options = { enableScripts: false };
+    webviewPanel.webview.html =
+      '<!DOCTYPE html><html><body style="background:#1e1e1e;color:#ccc;font-family:sans-serif">Opening in the browser…</body></html>';
+
+    // A second resolve while this file is already being handed off, or while
+    // we are deliberately opening the text editor, must not start another browser.
+    if (this.textFallback.has(key) || this.inFlight.has(key)) {
+      this.scheduleClosePreview(target, webviewPanel);
+      return;
+    }
+
+    this.inFlight.add(key);
+    try {
+      const opened = await openInEmbeddedBrowser(target, {
+        reuseExistingUrlTab: true,
+      });
+      if (!opened) {
+        this.textFallback.add(key);
+        try {
+          await vscode.commands.executeCommand('vscode.openWith', target, 'default');
+        } finally {
+          setTimeout(() => {
+            this.textFallback.delete(key);
+          }, TEXT_FALLBACK_MS);
+        }
+      }
+    } finally {
+      this.inFlight.delete(key);
+    }
+
+    this.scheduleClosePreview(target, webviewPanel);
+  }
+
+  private scheduleClosePreview(uri: vscode.Uri, panel: vscode.WebviewPanel): void {
+    setTimeout(() => {
+      void this.closePreviewTabs(uri).then((closed) => {
+        if (!closed) {
+          try {
+            panel.dispose();
+          } catch {
+            // The placeholder tab is already gone.
+          }
+        }
+      });
+    }, 50);
+  }
+
+  private async closePreviewTabs(uri: vscode.Uri): Promise<boolean> {
+    for (let attempt = 0; attempt < 5; attempt++) {
+      const tabs: vscode.Tab[] = [];
+      for (const group of vscode.window.tabGroups.all) {
+        for (const tab of group.tabs) {
+          const input = tab.input;
+          if (
+            input instanceof vscode.TabInputCustom &&
+            input.viewType === HTML_PREVIEW_VIEW_TYPE &&
+            input.uri.toString() === uri.toString()
+          ) {
+            tabs.push(tab);
+          }
+        }
+      }
+      if (tabs.length > 0) {
+        await vscode.window.tabGroups.close(tabs, true);
+        return true;
+      }
+      await new Promise((resolve) => setTimeout(resolve, 30));
+    }
+    return false;
+  }
+}
 
 export function activate(context: vscode.ExtensionContext): void {
   const favoriteProvider = new FavoriteProvider(context);
@@ -142,6 +236,11 @@ export function activate(context: vscode.ExtensionContext): void {
     vscode.commands.registerCommand(
       'cursorBrowserBarButton.openClipboardLocalFile',
       openClipboardLocalFile,
+    ),
+    vscode.window.registerCustomEditorProvider(
+      HTML_PREVIEW_VIEW_TYPE,
+      new HtmlPreviewEditorProvider(),
+      { supportsMultipleEditorsPerDocument: false },
     ),
   );
 }
