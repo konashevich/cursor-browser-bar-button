@@ -310,29 +310,33 @@ export function getTargetUri(uri?: vscode.Uri): vscode.Uri | undefined {
     return uri;
   }
 
+  const activeTab = vscode.window.tabGroups.activeTabGroup.activeTab;
+  const input = activeTab?.input;
+  if (
+    (input instanceof vscode.TabInputText || input instanceof vscode.TabInputCustom) &&
+    isFileUri(input.uri)
+  ) {
+    return input.uri;
+  }
+
   const activeEditor = vscode.window.activeTextEditor;
   if (isFileUri(activeEditor?.document.uri)) {
     return activeEditor.document.uri;
   }
 
-  const activeTab = vscode.window.tabGroups.activeTabGroup.activeTab;
-  if (activeTab?.input instanceof vscode.TabInputText && isFileUri(activeTab.input.uri)) {
-    return activeTab.input.uri;
-  }
-
   return undefined;
+}
+
+export function isHtmlUri(uri: vscode.Uri): boolean {
+  const ext = uri.path.toLowerCase();
+  return ext.endsWith('.html') || ext.endsWith('.htm');
 }
 
 export function getHtmlTargetUri(uri?: vscode.Uri): vscode.Uri | undefined {
   const target = getTargetUri(uri);
-  if (!target) {
+  if (!target || !isHtmlUri(target)) {
     return undefined;
   }
 
-  const ext = target.path.toLowerCase();
-  if (ext.endsWith('.html') || ext.endsWith('.htm')) {
-    return target;
-  }
-
-  return undefined;
+  return target;
 }

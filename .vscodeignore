@@ -13,3 +13,5 @@ scripts/**
 AGENTS.md
 .env
 account.env
+skill/**
+test/**

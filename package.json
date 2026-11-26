@@ -1,8 +1,8 @@
 {
   "name": "cursor-browser-bar-button",
-  "displayName": "Browser Bar Button",
-  "description": "Clicking a .html/.htm file opens Cursor's embedded browser. Two editor title-bar buttons remain: always-visible New Browser Tab, plus an HTML-only Open in Browser. Includes an Activity Bar bookmarks side pane.",
-  "version": "0.4.4",
+  "displayName": "Cursor Browser Bar Button",
+  "description": "For Cursor. Each HTML file opens in its own panel tab. Markdown links open on Preview, text in the editor, and a PDF in a new tab. HTML bookmarks open that file’s tab. Select element copies a reference with the page path. Print opens the system print dialog. PDF saves a file beside the open document.",
+  "version": "0.4.20",
   "publisher": "oleksiiko",
   "license": "MIT",
   "icon": "icon.png",
@@ -22,7 +22,10 @@
     "web",
     "local preview",
     "bookmarks",
-    "favorites"
+    "favorites",
+    "markdown",
+    "pdf",
+    "print"
   ],
   "galleryBanner": {
     "color": "#1e3a5f",
@@ -53,6 +56,10 @@
   "activationEvents": [
     "onCommand:editor.openEmbeddedBrowser",
     "onCommand:editor.openHtmlInBrowser",
+    "onCommand:editor.selectHtmlElement",
+    "onCommand:editor.cancelSelectHtmlElement",
+    "onCommand:editor.printActiveDocument",
+    "onCommand:editor.saveActiveDocumentPdf",
     "onView:cursorBrowserBarButton.view",
     "onCommand:cursorBrowserBarButton.openBrowser",
     "onCommand:cursorBrowserBarButton.openClipboardLocalFile",
@@ -73,6 +80,37 @@
         "title": "Open HTML in Browser",
         "category": "HTML Browser",
         "icon": "$(globe)"
+      },
+      {
+        "command": "editor.selectHtmlElement",
+        "title": "Select element",
+        "category": "HTML Browser",
+        "icon": "$(inspect)",
+        "enablement": "activeCustomEditorId == cursorBrowserBarButton.htmlPreview && !cursorBrowserBarButton.elementPicking"
+      },
+      {
+        "command": "editor.cancelSelectHtmlElement",
+        "title": "Cancel select",
+        "category": "HTML Browser",
+        "icon": "$(debug-stop)",
+        "enablement": "activeCustomEditorId == cursorBrowserBarButton.htmlPreview && cursorBrowserBarButton.elementPicking"
+      },
+      {
+        "command": "editor.printActiveDocument",
+        "title": "Print",
+        "category": "HTML Browser",
+        "icon": {
+          "light": "media/printer-light.svg",
+          "dark": "media/printer-dark.svg"
+        },
+        "enablement": "!isInDiffEditor && (activeCustomEditorId == cursorBrowserBarButton.htmlPreview || resourceExtname == .md || resourceExtname == .txt)"
+      },
+      {
+        "command": "editor.saveActiveDocumentPdf",
+        "title": "PDF",
+        "category": "HTML Browser",
+        "icon": "$(file-pdf)",
+        "enablement": "!isInDiffEditor && (activeCustomEditorId == cursorBrowserBarButton.htmlPreview || resourceExtname == .md || resourceExtname == .txt)"
       },
       {
         "command": "cursorBrowserBarButton.openBrowser",
@@ -102,15 +140,33 @@
     "menus": {
       "editor/title": [
         {
+          "command": "editor.selectHtmlElement",
+          "when": "activeCustomEditorId == cursorBrowserBarButton.htmlPreview && !cursorBrowserBarButton.elementPicking",
+          "group": "navigation@2.4"
+        },
+        {
+          "command": "editor.cancelSelectHtmlElement",
+          "when": "activeCustomEditorId == cursorBrowserBarButton.htmlPreview && cursorBrowserBarButton.elementPicking",
+          "group": "navigation@2.4"
+        },
+        {
+          "command": "editor.printActiveDocument",
+          "when": "!isInDiffEditor && (activeCustomEditorId == cursorBrowserBarButton.htmlPreview || resourceExtname == .md || resourceExtname == .txt)",
+          "group": "navigation@2.3"
+        },
+        {
+          "command": "editor.saveActiveDocumentPdf",
+          "when": "!isInDiffEditor && (activeCustomEditorId == cursorBrowserBarButton.htmlPreview || resourceExtname == .md || resourceExtname == .txt)",
+          "group": "navigation@2.2"
+        },
+        {
           "command": "editor.openHtmlInBrowser",
           "when": "resourceExtname == .html || resourceExtname == .htm",
-          "group": "navigation@2",
-          "order": 1
+          "group": "navigation@2.1"
         },
         {
           "command": "editor.openEmbeddedBrowser",
-          "group": "navigation@3",
-          "order": 2
+          "group": "navigation@3"
         }
       ],
       "editor/title/context": [
@@ -190,6 +246,7 @@
   "scripts": {
     "vscode:prepublish": "npm run compile",
     "compile": "tsc -p ./",
+    "test": "npm run compile && node --test test/linkResolver.test.cjs test/bookmarkPath.test.cjs test/elementReference.test.cjs test/markdownOpen.test.cjs test/printDocument.test.cjs test/pickController.test.cjs test/printerIcon.test.cjs",
     "watch": "tsc -watch -p ./",
     "package": "vsce package --no-dependencies",
     "package:vsix": "npm run compile && vsce package --no-dependencies --out VSIX && node scripts/prune-vsix.mjs",

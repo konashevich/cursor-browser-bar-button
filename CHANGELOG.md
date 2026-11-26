@@ -1,6 +1,112 @@
 # Change Log
 
-All notable changes to the **Browser Bar Button** extension are documented in this file.
+All notable changes to the **Cursor Browser Bar Button** extension (`oleksiiko.cursor-browser-bar-button`) are documented in this file.
+
+## [0.4.20] - 2026-11-26
+
+### Fixed
+
+- **Print** now uses a standard editor-title image icon (`media/printer-dark.svg` white-grey outline, `media/printer-light.svg` dark outline; 16 px, 1.2 stroke, `fill="none"`) instead of the custom `bar-printer` icon font, which still appeared as a solid block in the dark theme. The font (`media/printer.ttf`) and its generator script were removed.
+
+## [0.4.19] - 2026-11-26
+
+### Fixed
+
+- **Select element** now enters pick mode on the first click, including right after a fresh HTML panel opens. The toolbar used to follow the panel’s keyboard-focus flag and sent a single message that the page could miss, so the button and the page could disagree until a second click. The toolbar now acts on the HTML panel in the active tab. The page says `ready` when its script runs, the extension re-sends the current state until the page confirms it, and the Select element / Cancel select slot follows the confirmed state. A plain click on a link still follows it when pick mode is off, and a pick-mode click copies the reference without opening the link.
+- **Print** shows a white outline printer (transparent inside, 1 px stroke) like the other toolbar icons, instead of a filled silhouette. `scripts/build-printer-font.py` regenerates `media/printer.ttf`.
+
+## [0.4.18] - 2026-11-26
+
+### Fixed
+
+- **Print** and **PDF** on Markdown files no longer fail with `Could not render the Markdown preview. Cannot read properties of undefined (reading 'toString')`. `markdown.api.render` expects a `TextDocument` or Markdown string rather than a `vscode.Uri`; the extension now passes the open `TextDocument` and falls back to the Markdown text string if needed.
+- **Print** and **PDF** now accept the resource `Uri` passed by Cursor’s editor title toolbar, support standard `markdown.preview` tabs (`Preview <file>.md`) and disambiguated tab labels, and fall back to matching open Markdown documents if clipboard path lookup fails while a Preview tab is active.
+
+## [0.4.17] - 2026-11-26
+
+### Fixed
+
+- **Print** uses a theme-colored printer icon. Cursor’s icon font has no `printer` glyph, so the old `$(printer)` button was blank on a dark toolbar. **PDF** (`$(file-pdf)`) and **Select element** (`$(inspect)`) already use glyphs that follow the theme color.
+- **Select element** stays in one editor-toolbar slot. Turning pick mode on changes that same slot to **Cancel select**. It does not add a second button and it does not jump to the left. Escape still leaves the mode without copying.
+
+## [0.4.16] - 2026-11-26
+
+### Fixed
+
+- **PDF** and **Print** work on Cursor’s Markdown tab while it is on **Preview** (the file-name tab with the Preview / Markdown switch). That editor is not a text editor, so the button used to warn that PDF only works on the HTML panel, a Markdown file, or a text file, and it wrote nothing. The file is taken from that tab. **PDF** still saves the rendered preview as `<name>.pdf` in the same folder and shows that path.
+
+## [0.4.15] - 2026-11-26
+
+### Fixed
+
+- Each HTML file keeps its own tab. Opening a second `.html` file no longer replaces the first. Explorer, **Open HTML in Browser**, an HTML bookmark, and a link from one HTML page to another open that file’s tab, or reveal it when the file is already open. The page you were reading stays put.
+
+## [0.4.14] - 2026-11-26
+
+### Added
+
+- **Print** and **PDF** on the editor tab toolbar, in the same row as **Select element**, when the HTML panel, a Markdown file, or a text file is active. **Select element** stays on the HTML panel.
+- **Print** opens the system print dialog. It does not save a PDF.
+- **PDF** writes `<name>.pdf` in the same folder as the open file and overwrites that PDF. The HTML panel exports the page, including its CSS. Markdown exports the rendered preview. A text file exports the text. A short message shows the saved path.
+
+## [0.4.13] - 2026-11-25
+
+### Changed
+
+- Display name is **Cursor Browser Bar Button**. The extension id is unchanged.
+
+### Fixed
+
+- A Markdown link from the HTML panel opens on **Preview** before the tab is shown. Cursor stores that choice per file in `cursor/markdownEditorModePreferences` (`rich` or `raw`). A `.md` file with no entry is raw, and `workbench.editor.markdown` then swaps itself for the text editor. `markdownEditor.toggleMode` does not run in that state, so calling it during a second open left the source editor in place. The link now writes `rich` for that file first, then opens the same file-name tab in the same editor group (`preview: false`). It does not open a tab titled `Preview <file>.md`.
+
+## [0.4.12] - 2026-11-25
+
+### Fixed
+
+- A Markdown link from the HTML panel opens on **Preview** in the same editor group. The view type is `workbench.editor.markdown` (file-name tab, Preview | Markdown switch). That view type stays on Preview only after the file’s mode is rich. `markdownEditor.toggleMode` selects Preview while the rich pane is opening; calling it after the source editor is already showing does not. The link does not open a second tab titled `Preview <file>.md`.
+
+## [0.4.11] - 2026-11-25
+
+### Fixed
+
+- A Markdown link from the HTML panel opens a new tab in the **same** editor group (`viewColumn: Active`, `preview: false`). The panel stays open, and the editor does not split. The file still opens in Cursor’s editor with the Preview / Markdown switch (`vscode.openWith` → `workbench.editor.markdown`), on Preview when that editor is in source mode. A `.pdf` link uses the same column: a new tab in that group, and the HTML panel stays open.
+
+## [0.4.10] - 2026-11-25
+
+### Changed
+
+- **Select element** is on the editor tab toolbar, in the same row as **Open Changes**, **Open HTML in Browser**, and **New Browser Tab**, while the HTML panel is active. It is no longer drawn on the page. Clicking it turns pick mode on. While pick mode is on, that toolbar item reads **Cancel select**. Escape still leaves the mode without copying.
+- The copied reference starts with `page:` (the workspace-relative path of the HTML file, or an absolute path when the file is outside the workspace) and `title:` (the document title). Tag, id, classes, the CSS path, and outerHTML follow, with outerHTML still trimmed to about 2 KB.
+
+## [0.4.9] - 2026-11-25
+
+### Added
+
+- **Select element** on the HTML panel. The extension draws the button over the page. Turn it on, hover to highlight an element, then click. The click does not follow a link. A short plain-text reference (tag, id, classes, a CSS path, and outerHTML trimmed to about 2 KB) is copied to the clipboard, and Cursor shows a message to paste it into chat. Click **Cancel select** or press Escape to leave the mode without copying. With the mode off, `.md`, `.txt`, `.html`, and `.pdf` links are unchanged.
+
+## [0.4.8] - 2026-11-25
+
+### Fixed
+
+- A Markdown link from the HTML panel opens the file in Cursor’s editor with the Preview / Markdown switch (`vscode.openWith` → `workbench.editor.markdown`). The tab is named after the file. It does not open the separate pane titled `Preview <file>.md`.
+
+## [0.4.7] - 2026-11-25
+
+### Added
+
+- A bookmark can point at a local `.html` or `.htm` file. Paste a path or use the folder button on **Add Bookmark** to choose the file. The path is stored relative to the workspace when the file is inside it, and as an absolute path otherwise. Clicking that bookmark opens the extension HTML panel (the same panel as Explorer and **Open HTML in Browser**). Website `http:` / `https:` bookmarks still open in Cursor’s embedded browser.
+
+## [0.4.6] - 2026-11-25
+
+### Fixed
+
+- A `.pdf` link in the HTML panel opens in a new editor tab (`vscode.open` with `preview: false` and `viewColumn: Beside`). The click is intercepted, so the webview does not navigate to the PDF, and the HTML panel stays open.
+
+## [0.4.5] - 2026-11-25
+
+### Changed
+
+- Clicking a `.html` or `.htm` file, and **Open HTML in Browser**, loads the page in the extension’s own webview panel. Local file links stay in the workspace: Markdown opens in preview, text opens in the editor, another HTML page stays in the same panel, and a PDF uses Cursor’s viewer. **New Browser Tab** still opens Cursor’s browser for a website.
 
 ## [0.4.4] - 2026-11-13
 

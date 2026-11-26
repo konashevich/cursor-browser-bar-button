@@ -1,7 +1,9 @@
 import * as vscode from 'vscode';
+import { isLocalHtmlBookmarkInput } from './bookmarkPath';
 
 export interface FavoriteEntry {
   name: string;
+  /** Website URL, or a stored local HTML path (workspace-relative or absolute). */
   url: string;
 }
 
@@ -17,7 +19,9 @@ export class Favorite extends vscode.TreeItem {
     this.tooltip = url;
     this.description = url;
     this.contextValue = 'favorite';
-    this.iconPath = new vscode.ThemeIcon('world');
+    this.iconPath = new vscode.ThemeIcon(
+      isLocalHtmlBookmarkInput(url) ? 'file-code' : 'world',
+    );
     this.command = {
       command: 'cursorBrowserBarButton.openFavorite',
       title: 'Open Favorite',
