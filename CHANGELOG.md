@@ -2,6 +2,12 @@
 
 All notable changes to the **Cursor Browser Bar Button** extension (`oleksiiko.cursor-browser-bar-button`) are documented in this file.
 
+## [0.4.21] - 2026-12-02
+
+### Fixed
+
+- An HTML page without a background of its own (plain invoices, print sheets) no longer renders as black text on the panel's dark canvas. The panel now gives such a page the same default white canvas a browser shows, and darkens light text inherited from the editor theme so it stays readable on white. Pages that set their own background — dark reports, coloured styles — are unchanged.
+
 ## [0.4.20] - 2026-11-26
 
 ### Fixed

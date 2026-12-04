@@ -2,7 +2,7 @@
   "name": "cursor-browser-bar-button",
   "displayName": "Cursor Browser Bar Button",
   "description": "For Cursor. Each HTML file opens in its own panel tab. Markdown links open on Preview, text in the editor, and a PDF in a new tab. HTML bookmarks open that file’s tab. Select element copies a reference with the page path. Print opens the system print dialog. PDF saves a file beside the open document.",
-  "version": "0.4.20",
+  "version": "0.4.21",
   "publisher": "oleksiiko",
   "license": "MIT",
   "icon": "icon.png",
@@ -246,7 +246,7 @@
   "scripts": {
     "vscode:prepublish": "npm run compile",
     "compile": "tsc -p ./",
-    "test": "npm run compile && node --test test/linkResolver.test.cjs test/bookmarkPath.test.cjs test/elementReference.test.cjs test/markdownOpen.test.cjs test/printDocument.test.cjs test/pickController.test.cjs test/printerIcon.test.cjs",
+    "test": "npm run compile && node --test test/linkResolver.test.cjs test/bookmarkPath.test.cjs test/elementReference.test.cjs test/markdownOpen.test.cjs test/printDocument.test.cjs test/pickController.test.cjs test/printerIcon.test.cjs test/previewCanvas.test.cjs",
     "watch": "tsc -watch -p ./",
     "package": "vsce package --no-dependencies",
     "package:vsix": "npm run compile && vsce package --no-dependencies --out VSIX && node scripts/prune-vsix.mjs",

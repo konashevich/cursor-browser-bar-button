@@ -251,7 +251,49 @@ export const PREVIEW_CLIENT_SCRIPT = `(function () {
     placeHighlight(lastEl);
   }
 
+  function hasVisibleBackground(style) {
+    if (!style) return false;
+    if (style.backgroundImage && style.backgroundImage !== 'none') return true;
+    var bg = style.backgroundColor || '';
+    var match = bg.match(/rgba?\\([^)]*\\)/);
+    if (!match) return false;
+    if (bg.indexOf('rgba') !== 0) return true;
+    var parts = bg.slice(5, -1).split(',');
+    var alpha = parts.length >= 4 ? parseFloat(parts[3]) : 1;
+    return !(isNaN(alpha) || alpha <= 0);
+  }
+
+  function luminanceOf(color) {
+    var match = (color || '').match(/rgba?\\(([^)]*)\\)/);
+    if (!match) return 0;
+    var parts = match[1].split(',');
+    var ch = function (i) {
+      var v = Math.max(0, Math.min(1, (parseFloat(parts[i]) || 0) / 255));
+      return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+    };
+    return 0.2126 * ch(0) + 0.7152 * ch(1) + 0.0722 * ch(2);
+  }
+
+  // A page without a background of its own (plain invoices, print sheets)
+  // is drawn on the webview's dark canvas, so dark text becomes unreadable.
+  // Like a browser, give it the default white canvas instead, and switch
+  // light text left over from the editor theme to a dark one. A page that
+  // sets its own background (dark reports, coloured styles) stays untouched.
+  function ensureCanvas() {
+    var html = document.documentElement;
+    var body = document.body;
+    if (!html || !body || !window.getComputedStyle) return;
+    var htmlStyle = window.getComputedStyle(html);
+    var bodyStyle = window.getComputedStyle(body);
+    if (hasVisibleBackground(htmlStyle) || hasVisibleBackground(bodyStyle)) return;
+    html.style.setProperty('background', '#ffffff', '');
+    if (bodyStyle && luminanceOf(bodyStyle.color) > 0.5) {
+      body.style.setProperty('color', '#1a1a1a', '');
+    }
+  }
+
   function mount() {
+    ensureCanvas();
     if (document.getElementById('bbb-picker-highlight')) return;
     var parent = document.body || document.documentElement;
     if (!parent) return;
